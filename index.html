@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interaktif - Analisis Kehadiran Tahfidz</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0f281e;
+            --primary-green: #2E7D32;
+            --accent-gold: #D4AF37;
+            --danger-red: #C62828;
+            --bg-light: #f4f6f8;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #2c3e50;
+            padding-bottom: 60px;
+        }
+
+        /* Header Style */
+        .header-section {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #1e4d35 100%);
+            color: white;
+            padding: 2.5rem 1rem 3.5rem;
+            border-bottom: 5px solid var(--accent-gold);
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .gold-badge {
+            background-color: var(--accent-gold);
+            color: var(--primary-dark);
+            font-weight: bold;
+        }
+
+        /* Card Customization */
+        .card {
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Metric Cards */
+        .metric-card {
+            border-left: 6px solid;
+            padding: 1.25rem;
+            position: relative;
+        }
+        .metric-total { border-color: #2196F3; }
+        .metric-hadir { border-color: var(--primary-green); }
+        .metric-tidak { border-color: var(--danger-red); }
+        .metric-izin { border-color: var(--accent-gold); }
+
+        /* Hidden Interaction Elements */
+        .hidden-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0, 1, 0, 1), padding 0.3s ease;
+            background-color: #f8faf9;
+            border-radius: 0 0 12px 12px;
+            padding: 0 1.25rem;
+        }
+
+        .hidden-panel.active {
+            max-height: 500px;
+            padding: 1.25rem;
+            border-top: 1px dashed #d1d5db;
+        }
+
+        /* Custom Buttons */
+        .btn-toggle-custom {
+            background-color: #e8f5e9;
+            color: var(--primary-green);
+            border: 1px solid #a5d6a7;
+            font-weight: 600;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-toggle-custom:hover {
+            background-color: var(--primary-green);
+            color: white;
+        }
+
+        .btn-toggle-custom .fa-chevron-down {
+            transition: transform 0.3s ease;
+        }
+
+        .btn-toggle-custom.active .fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        /* Analytics Section Styling */
+        .analytics-card .card-header {
+            font-weight: 700;
+            color: white;
+            padding: 0.85rem 1.25rem;
+        }
+        .bg-descriptive { background: linear-gradient(135deg, #1976D2, #1565C0); }
+        .bg-diagnostic { background: linear-gradient(135deg, #7B1FA2, #6A1B9A); }
+        .bg-predictive { background: linear-gradient(135deg, #E65100, #EF6C00); }
+        .bg-prescriptive { background: linear-gradient(135deg, var(--primary-green), #1B5E20); }
+
+        /* Floating Secret Button */
+        .fab-secret {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--accent-gold), #b89320);
+            color: var(--primary-dark);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid #ffffff;
+        }
+
+        .fab-secret:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.5);
+        }
+
+        .quote-box {
+            background: #e8f5e9;
+            border-left: 5px solid var(--primary-green);
+            padding: 1.2rem;
+            border-radius: 8px;
+        }
+
+        /* Filter Pills */
+        .filter-btn {
+            border-radius: 20px;
+            font-size: 0.85rem;
+            padding: 5px 15px;
+            margin: 2px;
+            border: 1px solid #ced4da;
+            background: white;
+            transition: all 0.2s;
+        }
+        .filter-btn.active {
+            background: var(--primary-green);
+            color: white;
+            border-color: var(--primary-green);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header class="header-section text-center mb-4">
+        <div class="container">
+            <span class="badge gold-badge px-3 py-2 fs-6 mb-2">UNIVERSITAS DARUSSALAM GONTOR</span>
+            <h1 class="fw-bold mb-2">ANALISIS DATA KEHADIRAN TAHFIDZ PEKANAN</h1>
+            <p class="lead mb-1 opacity-90">Program Studi Teknik Informatika – Tahun 2022</p>
+            <p class="small text-light opacity-75"><i class="fa-solid fa-user-pen me-1"></i> Peneliti: Irfan Wahyu Nur Rochman & Rohim Seno Nugroho</p>
+        </div>
+    </header>
+
+    <div class="container">
+
+        
+        <div class="card mb-4 border-start border-4 border-danger shadow-sm">
+            <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-danger text-white rounded-circle p-3 d-none d-sm-block">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-danger mb-1">Fakta Utama Kehadiran Mahasiswa</h5>
+                        <p class="mb-0 text-muted"> Lebih dari 51% mahasiswa tidak aktif dalam Program Tahfidz Wajib. Mengapa penurunan terparah ada di semester atas?</p>
+                    </div>
+                </div>
+                
+                <button class="btn btn-toggle-custom text-nowrap align-self-stretch align-self-md-center" onclick="toggleSection('hookSecretPanel', this)">
+                    <i class="fa-solid fa-eye me-1"></i> Buka Fakta Detail <i class="fa-solid fa-chevron-down ms-1"></i>
+                </button>
+            </div>
+            
+            <div id="hookSecretPanel" class="hidden-panel">
+                <div class="row pt-2 text-center">
+                    <div class="col-md-4 mb-2">
+                        <div class="p-2 border rounded bg-white">
+                            <span class="text-muted small d-block">Semester 1 (Tertinggi)</span>
+                            <span class="fw-bold text-success fs-5">90,20% Kehadiran</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="p-2 border rounded bg-white">
+                            <span class="text-muted small d-block">Semester 5 (Terendah)</span>
+                            <span class="fw-bold text-danger fs-5">6,90% Kehadiran</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="p-2 border rounded bg-white">
+                            <span class="text-muted small d-block">Total Sering Tidak Hadir</span>
+                            <span class="fw-bold text-dark fs-5">73 Mahasiswa</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="row text-center mb-4 g-3">
+            <div class="col-6 col-lg-3">
+                <div class="card metric-card metric-total h-100">
+                    <div class="text-muted small">Total Sampel</div>
+                    <div class="fs-2 fw-bold text-primary">141</div>
+                    <div class="text-muted small">Mahasiswa</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card metric-card metric-hadir h-100">
+                    <div class="text-muted small">Aktif Hadir</div>
+                    <div class="fs-2 fw-bold text-success">67</div>
+                    <span class="badge bg-success w-auto mx-auto px-3">47,52%</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card metric-card metric-tidak h-100">
+                    <div class="text-muted small">Sering Tidak Hadir</div>
+                    <div class="fs-2 fw-bold text-danger">73</div>
+                    <span class="badge bg-danger w-auto mx-auto px-3">51,77%</span>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card metric-card metric-izin h-100">
+                    <div class="text-muted small">Izin / Delegasi</div>
+                    <div class="fs-2 fw-bold text-warning">1</div>
+                    <span class="badge bg-warning text-dark w-auto mx-auto px-3">0,71%</span>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="row mb-4 g-4">
+            
+            <div class="col-lg-8">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+                            <h5 class="fw-bold text-success mb-0"><i class="fa-solid fa-chart-line me-2"></i>Tren Kehadiran per Semester</h5>
+                            
+                            <div class="d-flex flex-wrap gap-1">
+                                <button class="filter-btn active" onclick="filterChart('all', this)">Semua</button>
+                                <button class="filter-btn" onclick="filterChart('awal', this)">Smt Awal (1-3)</button>
+                                <button class="filter-btn" onclick="filterChart('akhir', this)">Smt Akhir (5-9)</button>
+                            </div>
+                        </div>
+                        <canvas id="trendChart" height="150"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-chart-pie me-2"></i>Proporsi Kehadiran</h5>
+                        <div>
+                            <canvas id="pieChart" height="200"></canvas>
+                        </div>
+                        
+                        <div class="text-center mt-3">
+                            <button class="btn btn-toggle-custom w-100" onclick="toggleSection('pieDetailPanel', this)">
+                                <i class="fa-solid fa-magnifying-glass-plus me-1"></i> Analisis Diagram <i class="fa-solid fa-chevron-down ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="pieDetailPanel" class="hidden-panel">
+                        <p class="small text-muted mb-0">
+                            <strong>Catatan:</strong> Tingkat ketidakhadiran (51,77%) mendominasi karena tingginya tingkat bolos/tidak aktif pada semester 5, 7, dan 9.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="card mb-5">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 text-success"><i class="fa-solid fa-table me-2"></i>Tabel Rekapitulasi Data Absensi</h5>
+                <button class="btn btn-toggle-custom" onclick="toggleSection('tablePanel', this)">
+                    <i class="fa-solid fa-table-list me-1"></i> Tampilkan/Sembunyikan Tabel <i class="fa-solid fa-chevron-down ms-1"></i>
+                </button>
+            </div>
+            
+            <div id="tablePanel" class="hidden-panel active">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle text-center mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Semester</th>
+                                <th>Total Mhs</th>
+                                <th>Hadir</th>
+                                <th>Tidak Hadir</th>
+                                <th>Izin</th>
+                                <th>% Kehadiran</th>
+                                <th>Status Risk</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-bold">Semester 1</td>
+                                <td>51</td>
+                                <td>46</td>
+                                <td>5</td>
+                                <td>0</td>
+                                <td><span class="badge bg-success">90,20%</span></td>
+                                <td><span class="badge bg-light text-success border border-success">Aman</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Semester 3</td>
+                                <td>24</td>
+                                <td>14</td>
+                                <td>9</td>
+                                <td>1</td>
+                                <td><span class="badge bg-warning text-dark">58,33%</span></td>
+                                <td><span class="badge bg-warning text-dark">Waspada</span></td>
+                            </tr>
+                            <tr class="table-danger">
+                                <td class="fw-bold">Semester 5</td>
+                                <td>29</td>
+                                <td>2</td>
+                                <td>27</td>
+                                <td>0</td>
+                                <td><span class="badge bg-danger">6,90%</span></td>
+                                <td><span class="badge bg-danger">Bahaya / Terendah</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Semester 7</td>
+                                <td>29</td>
+                                <td>4</td>
+                                <td>25</td>
+                                <td>0</td>
+                                <td><span class="badge bg-danger">13,79%</span></td>
+                                <td><span class="badge bg-danger">Kritis</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Semester 9</td>
+                                <td>8</td>
+                                <td>1</td>
+                                <td>7</td>
+                                <td>0</td>
+                                <td><span class="badge bg-danger">12,50%</span></td>
+                                <td><span class="badge bg-danger">Kritis</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Pillars Analytics with Expandable Interactive Buttons -->
+        <h4 class="fw-bold mb-3 text-center"><i class="fa-solid fa-layer-group me-2 text-success"></i>ANALISIS 4 PILAR DATA</h4>
+        <div class="row g-3 mb-4">
+            
+            <!-- Pillar 1: Descriptive -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card analytics-card h-100">
+                    <div class="card-header bg-descriptive">
+                        <i class="fa-solid fa-chart-column me-2"></i>1. Descriptive
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h6 class="fw-bold text-primary">Apa yang Terjadi?</h6>
+                            <p class="small text-muted mb-2">Ketidakhadiran (51,77%) lebih tinggi dari kehadiran (47,52%).</p>
+                        </div>
+                        <button class="btn btn-toggle-custom w-100 mt-2" onclick="toggleSection('descSecret', this)">
+                            <i class="fa-solid fa-plus me-1"></i> Detail Fakta <i class="fa-solid fa-chevron-down ms-1"></i>
+                        </button>
+                    </div>
+                    <div id="descSecret" class="hidden-panel">
+                        <ul class="small ps-3 mb-0 text-muted">
+                            <li>Semester 1 patuh (90,20%).</li>
+                            <li>Penurunan ekstrem terjadi mulai Semester 5 (93,10% tidak hadir).</li>
+                            <li>Hanya 1 mhs aktif di Smt 9.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pillar 2: Diagnostic -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card analytics-card h-100">
+                    <div class="card-header bg-diagnostic">
+                        <i class="fa-solid fa-magnifying-glass-chart me-2"></i>2. Diagnostic
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h6 class="fw-bold text-purple" style="color:#7B1FA2;">Mengapa Terjadi?</h6>
+                            <p class="small text-muted mb-2">Beban studi akhir & jadwal yang belum terintegrasi.</p>
+                        </div>
+                        <button class="btn btn-toggle-custom w-100 mt-2" onclick="toggleSection('diagSecret', this)">
+                            <i class="fa-solid fa-plus me-1"></i> Detail Penyebab <i class="fa-solid fa-chevron-down ms-1"></i>
+                        </button>
+                    </div>
+                    <div id="diagSecret" class="hidden-panel">
+                        <ul class="small ps-3 mb-0 text-muted">
+                            <li>Fokus Kerja Praktik (KP) & Skripsi.</li>
+                            <li>Bentrok jadwal laboratorium & riset.</li>
+                            <li>Absensi manual sulit dipantau real-time.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pillar 3: Predictive -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card analytics-card h-100">
+                    <div class="card-header bg-predictive">
+                        <i class="fa-solid fa-crystal-ball me-2"></i>3. Predictive
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h6 class="fw-bold text-warning" style="color:#E65100;">Dampak Masa Depan?</h6>
+                            <p class="small text-muted mb-2">Jika dibiarkan, tingkat kelulusan Tahfidz akan merosot.</p>
+                        </div>
+                        <button class="btn btn-toggle-custom w-100 mt-2" onclick="toggleSection('predSecret', this)">
+                            <i class="fa-solid fa-plus me-1"></i> Detail Prediksi <i class="fa-solid fa-chevron-down ms-1"></i>
+                        </button>
+                    </div>
+                    <div id="predSecret" class="hidden-panel">
+                        <ul class="small ps-3 mb-0 text-muted">
+                            <li>Pola tidak hadir berulang di angkatan baru.</li>
+                            <li>Target pembinaan karakter Al-Qur'an terhambat.</li>
+                            <li>Data absensi makin tidak akurat.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pillar 4: Prescriptive -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card analytics-card h-100">
+                    <div class="card-header bg-prescriptive">
+                        <i class="fa-solid fa-lightbulb me-2"></i>4. Prescriptive
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h6 class="fw-bold text-success">Solusi & Mitigasi</h6>
+                            <p class="small text-muted mb-2">Digitalisasi dan pendampingan khusus.</p>
+                        </div>
+                        <button class="btn btn-toggle-custom w-100 mt-2" onclick="toggleSection('presSecret', this)">
+                            <i class="fa-solid fa-plus me-1"></i> Detail Solusi <i class="fa-solid fa-chevron-down ms-1"></i>
+                        </button>
+                    </div>
+                    <div id="presSecret" class="hidden-panel">
+                        <ul class="small ps-3 mb-0 text-muted list-unstyled">
+                            <li><i class="fa-solid fa-check text-success me-1"></i> System Absensi QR Code</li>
+                            <li><i class="fa-solid fa-check text-success me-1"></i> Dashboard Real-time</li>
+                            <li><i class="fa-solid fa-check text-success me-1"></i> Jadwal Fleksibel Smt 5+</li>
+                            <li><i class="fa-solid fa-check text-success me-1"></i> Auto Reminder WhatsApp</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Refleksi & Quote -->
+        <div class="card bg-white shadow-sm border-0 p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h5 class="fw-bold text-success mb-2"><i class="fa-solid fa-book-quran me-2"></i>Refleksi Pembinaan</h5>
+                    <p class="text-muted mb-0">
+                        Peningkatan jenjang akademik seharusnya berbanding lurus dengan kedewasaan spiritual. Diperlukan sinergi antara teknologi digitalisasi absensi dan fleksibilitas jadwal agar mahasiswa semester atas tetap dapat menjalankan kewajiban Tahfidz dengan maksimal.
+                    </p>
+                </div>
+                <div class="col-lg-4 mt-3 mt-lg-0">
+                    <div class="quote-box text-center">
+                        <i class="fa-solid fa-quote-left text-success fs-4 mb-1"></i>
+                        <p class="fw-bold text-dark small mb-1">"Sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya."</p>
+                        <small class="text-muted">(HR. Bukhari)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Floating Secret Action Button (FAB) -->
+    <div class="fab-secret" onclick="openSecretModal()" title="Klik untuk Informasi Rahasia Rekomendasi">
+        <i class="fa-solid fa-key fa-xl"></i>
+    </div>
+
+    <!-- Modal Tersembunyi (Akses dari Floating Secret Button) -->
+    <div class="modal fade" id="secretModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 15px;">
+                <div class="modal-header text-white" style="background: linear-gradient(135deg, var(--primary-dark), var(--primary-green)); border-radius: 15px 15px 0 0;">
+                    <h5 class="modal-header-title fw-bold mb-0"><i class="fa-solid fa-shield-halved me-2"></i>Rekomendasi Utama & Strategi</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="text-center mb-3">
+                        <span class="badge gold-badge px-3 py-2 fs-6 mb-2">TRANSFORMASI DIGITAL TAHFIDZ</span>
+                    </div>
+                    <ol class="ps-3 text-muted">
+                        <li class="mb-2"><strong>Integrasi SIAKAD:</strong> Otomatisasi pendaftaran absensi menggunakan QR Code dinamis.</li>
+                        <li class="mb-2"><strong>Early Warning System:</strong> Dosen wali menerima notifikasi otomatis jika mahasiswa tidak hadir 3x berturut-turut.</li>
+                        <li class="mb-2"><strong>Apresiasi & Incentive:</strong> Memberikan poin keaktifan ekstrakuriler bagi peserta konsisten.</li>
+                    </ol>
+                </div>
+                <div class="modal-footer bg-light" style="border-radius: 0 0 15px 15px;">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom Script untuk Interaksi Button Tersembunyi & Chart -->
+    <script>
+        // Function toggle interaksi button tersembunyi
+        function toggleSection(elementId, btnElement) {
+            const panel = document.getElementById(elementId);
+            panel.classList.toggle('active');
+            btnElement.classList.toggle('active');
+        }
+
+        // Function Modal Rahasia
+        function openSecretModal() {
+            const secretModal = new bootstrap.Modal(document.getElementById('secretModal'));
+            secretModal.show();
+        }
+
+        // Chart 1: Line Chart Tren Kehadiran
+        const trendLabels = ['Semester 1', 'Semester 3', 'Semester 5', 'Semester 7', 'Semester 9'];
+        const trendDataFull = [90.20, 58.33, 6.90, 13.79, 12.50];
+
+        const ctxTrend = document.getElementById('trendChart').getContext('2d');
+        const trendChart = new Chart(ctxTrend, {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Persentase Kehadiran (%)',
+                    data: trendDataFull,
+                    borderColor: '#2E7D32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.12)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#D4AF37',
+                    pointHoverRadius: 9
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Kehadiran: ' + context.raw + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(val) { return val + '%'; }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Filter Chart Interactive Buttons
+        function filterChart(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            if (type === 'all') {
+                trendChart.data.labels = trendLabels;
+                trendChart.data.datasets[0].data = trendDataFull;
+            } else if (type === 'awal') {
+                trendChart.data.labels = ['Semester 1', 'Semester 3'];
+                trendChart.data.datasets[0].data = [90.20, 58.33];
+            } else if (type === 'akhir') {
+                trendChart.data.labels = ['Semester 5', 'Semester 7', 'Semester 9'];
+                trendChart.data.datasets[0].data = [6.90, 13.79, 12.50];
+            }
+            trendChart.update();
+        }
+
+        // Chart 2: Pie Chart
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['Hadir (47.52%)', 'Sering Tidak Hadir (51.77%)', 'Izin (0.71%)'],
+                datasets: [{
+                    data: [67, 73, 1],
+                    backgroundColor: ['#2E7D32', '#C62828', '#D4AF37'],
+                    borderWidth: 2,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 12, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
